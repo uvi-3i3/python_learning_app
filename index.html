@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Learning Adventure</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f7faff;
+            color: #4c4c4c;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Duolingo-style button */
+        .btn-primary {
+            border-radius: 16px;
+            font-weight: 800;
+            font-size: 1.125rem;
+            text-transform: uppercase;
+            padding: 1rem;
+            border-bottom: 4px solid;
+            transition: all 0.15s ease-out;
+            transform: translateY(0);
+        }
+        .btn-primary:not(:disabled):hover {
+            filter: brightness(1.05);
+        }
+        .btn-primary:not(:disabled):active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+        .btn-primary.green {
+            background-color: #58a700;
+            border-color: #4a8d00;
+            color: white;
+        }
+        .btn-primary.blue {
+            background-color: #1cb0f6;
+            border-color: #1899d6;
+            color: white;
+        }
+        .btn-primary:disabled {
+            background-color: #e5e5e5;
+            border-color: #c4c4c4;
+            color: #a7a7a7;
+            cursor: not-allowed;
+        }
+
+        /* Option Button Styling */
+        .option-btn {
+            border: 2px solid #e5e5e5;
+            border-radius: 16px;
+            color: #4c4c4c;
+            background-color: #ffffff;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            min-height: 60px;
+        }
+        .option-btn:hover {
+            background-color: #f7f7f7;
+        }
+        .option-btn.selected {
+            background-color: #e7f7ff;
+            border-color: #1cb0f6;
+        }
+        .option-btn.correct {
+            background-color: #d7ffb8 !important;
+            border-color: #58a700 !important;
+            color: #58a700;
+        }
+        .option-btn.incorrect {
+            background-color: #ffdfe0 !important;
+            border-color: #ea2b2b !important;
+            color: #ea2b2b;
+        }
+
+        /* Feedback Panel */
+        #feedback-panel {
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transform: translateY(100%);
+            visibility: hidden;
+            border-top: 2px solid #e5e5e5;
+        }
+        #feedback-panel.show {
+            transform: translateY(0);
+            visibility: visible;
+        }
+        #feedback-panel.correct {
+            background-color: #d7ffb8;
+        }
+        #feedback-panel.incorrect {
+            background-color: #ffdfe0;
+        }
+
+        /* Progress Bar */
+        .progress-bar-track {
+            background-color: #e5e5e5;
+            height: 16px;
+            border-radius: 9999px;
+        }
+        .progress-bar-fill {
+            background-color: #58cc02;
+            transition: width 0.5s ease-in-out;
+            height: 100%;
+            border-radius: 9999px;
+            box-shadow: 0 2px 0 #46a302;
+        }
+
+        .project-card {
+            transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+        }
+
+        .project-card:not(.locked):hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        .locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Other styles */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="h-full">
+    <!-- Mascot SVG definitions -->
+    <svg width="0" height="0" class="absolute">
+        <defs>
+            <g id="python-mascot-happy">
+                <path d="M60,110 C20,110 20,40 60,40 S100,40 100,80 S60,110 60,110 Z" fill="#81C784"/>
+                <path d="M60,40 C100,40 100,0 60,0 S20,0 20,40 Z" fill="#4CAF50"/>
+                <circle cx="45" cy="25" r="5" fill="white"/>
+                <circle cx="75" cy="25" r="5" fill="white"/>
+                <circle cx="46" cy="26" r="3" fill="black"/>
+                <circle cx="74" cy="26" r="3" fill="black"/>
+                <path d="M50,32 Q60,38 70,32" stroke="black" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+             <g id="python-mascot-sad">
+                <path d="M60,110 C20,110 20,40 60,40 S100,40 100,80 S60,110 60,110 Z" fill="#81C784"/>
+                <path d="M60,40 C100,40 100,0 60,0 S20,0 20,40 Z" fill="#4CAF50"/>
+                <circle cx="45" cy="25" r="5" fill="white"/>
+                <circle cx="75" cy="25" r="5" fill="white"/>
+                <circle cx="46" cy="26" r="3" fill="black"/>
+                <circle cx="74" cy="26" r="3" fill="black"/>
+                <path d="M50,36 Q60,30 70,36" stroke="black" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+        </defs>
+    </svg>
+    
+    <div id="app-container" class="flex flex-col h-full max-w-2xl mx-auto p-4 md:p-6">
+        <!-- Project Selection Screen -->
+        <div id="project-selection-container" class="w-full text-center">
+            <h1 class="text-3xl font-extrabold text-gray-800 mb-8">Choose Your Project</h1>
+            <div class="space-y-6">
+                <!-- Project 1 -->
+                <div id="project1-card" class="project-card bg-white p-6 rounded-2xl border-2 border-gray-200 cursor-pointer">
+                    <h2 class="text-2xl font-bold text-blue-500">Project 1: The Lost Key</h2>
+                    <p class="text-gray-600 mt-2">Learn `print`, variables, `input`, and `if/else` by building a simple text-adventure game.</p>
+                </div>
+                <!-- Project 2 -->
+                <div id="project2-card" class="project-card bg-white p-6 rounded-2xl border-2 border-gray-200">
+                     <div class="flex items-center justify-center mb-2">
+                        <h2 class="text-2xl font-bold text-gray-500">Project 2: Guess the Number</h2>
+                        <svg id="project2-lock-icon" class="w-6 h-6 ml-2 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"></path></svg>
+                    </div>
+                    <p class="text-gray-500">Build a number guessing game and learn `while` loops, `int()` conversion, and comparison operators.</p>
+                </div>
+                <!-- Project 3 -->
+                <div id="project3-card" class="project-card bg-white p-6 rounded-2xl border-2 border-gray-200">
+                     <div class="flex items-center justify-center mb-2">
+                        <h2 class="text-2xl font-bold text-gray-500">Project 3: Rock, Paper, Scissors</h2>
+                        <svg id="project3-lock-icon" class="w-6 h-6 ml-2 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"></path></svg>
+                    </div>
+                    <p class="text-gray-500">Create a classic game and learn about lists and making random choices with the `random` module.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lesson Screen -->
+        <div id="lesson-screen-container" class="hidden flex-col h-full w-full">
+            <header class="w-full mb-6">
+                <div class="flex items-center justify-between mb-4">
+                     <button id="back-to-projects-btn" class="text-blue-500 font-bold hover:underline">&larr; Back to Projects</button>
+                     <h1 id="project-title" class="text-2xl md:text-3xl font-extrabold text-center text-gray-700"></h1>
+                </div>
+                <div class="progress-bar-track">
+                    <div id="progress-bar" class="progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </header>
+            <main id="lesson-container" class="flex-grow flex flex-col justify-center items-center w-full">
+                <!-- Lesson content will be injected here -->
+            </main>
+            <footer class="w-full pt-4">
+                 <button id="check-btn" class="w-full btn-primary green" disabled>Check</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Feedback Panel -->
+    <div id="feedback-panel" class="fixed bottom-0 left-0 right-0 z-20">
+        <div class="max-w-2xl mx-auto p-6 flex items-center justify-between">
+            <div class="flex items-center">
+                <svg id="feedback-mascot" class="w-24 h-24 mr-4" viewBox="0 0 120 120">
+                    <use xlink:href="#python-mascot-happy"/>
+                </svg>
+                <div>
+                    <h2 id="feedback-title" class="font-extrabold text-2xl"></h2>
+                    <p id="feedback-explanation" class="mt-1 text-lg"></p>
+                </div>
+            </div>
+            <button id="continue-btn" class="btn-primary">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const projectSelectionContainer = document.getElementById('project-selection-container');
+        const lessonScreenContainer = document.getElementById('lesson-screen-container');
+        const lessonContainer = document.getElementById('lesson-container');
+        const checkBtn = document.getElementById('check-btn');
+        const continueBtn = document.getElementById('continue-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const feedbackPanel = document.getElementById('feedback-panel');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        const feedbackMascot = document.getElementById('feedback-mascot').querySelector('use');
+        const project1Card = document.getElementById('project1-card');
+        const project2Card = document.getElementById('project2-card');
+        const project3Card = document.getElementById('project3-card');
+        const project2LockIcon = document.getElementById('project2-lock-icon');
+        const project3LockIcon = document.getElementById('project3-lock-icon');
+        const backToProjectsBtn = document.getElementById('back-to-projects-btn');
+        const projectTitle = document.getElementById('project-title');
+
+        // --- Sound Effects ---
+        const correctSound = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0.2, release: 0.2 } }).toDestination();
+        const incorrectSound = new Tone.Synth({ oscillator: { type: 'square' }, envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.2 } }).toDestination();
+        const winSound = new Tone.PolySynth(Tone.Synth, { oscillator: { type: "sine" } }).toDestination();
+        
+        // --- State Management ---
+        let currentProject = null;
+        let currentLessonIndex = 0;
+        let selectedAnswer = null;
+        // Load progress from localStorage, or default to false
+        let project1Completed = localStorage.getItem('project1Completed') === 'true';
+        let project2Completed = localStorage.getItem('project2Completed') === 'true';
+
+        // --- Lesson Data ---
+        const projectData = {
+            project1: { /* ... The Lost Key lessons ... */ },
+            project2: { /* ... Guess the Number lessons ... */ },
+            project3: {
+                title: 'Rock, Paper, Scissors',
+                lessons: [
+                    { type: 'info', title: 'Project 3: Rock, Paper, Scissors', text: 'Let\'s build another classic game. You\'ll make a choice, the computer will make a random choice, and we\'ll see who wins!', buttonText: "I'm ready!" },
+                    { type: 'info', title: 'Storing Choices in a List', text: 'To hold all possible choices, we use a list. A list is a collection of items inside square brackets `[]`.', code: 'options = ["rock", "paper", "scissors"]', buttonText: "Got it!" },
+                    { type: 'mcq', question: 'Which line of code correctly creates a list of numbers?', options: ['nums = [1, 2, 3]', 'nums = (1, 2, 3)', 'nums = "1, 2, 3"'], answer: 'nums = [1, 2, 3]', explanation: 'Correct! Lists are defined by square brackets `[]` with items separated by commas.' },
+                    { type: 'info', title: 'Making a Random Choice', text: 'Python has a built-in `random` module to help with randomness. We can use `random.choice()` to pick one item from our list.', code: '# First, we must import the module\nimport random\n\noptions = ["rock", "paper", "scissors"]\ncomputer_choice = random.choice(options)', buttonText: "So useful!" },
+                    { type: 'fill-in-the-blank', question: 'Fill in the blank to make a random choice from the list.', code_parts: ['import random\nchoices = ["heads", "tails"]\ncoin_flip = random.', '(choices)'], answer: 'choice', explanation: 'Exactly! `random.choice()` is the function we need.' },
+                    { type: 'info', title: 'Determining the Winner', text: 'This is the trickiest part! We need a set of `if/elif/else` statements to compare the player\'s choice to the computer\'s choice.', code: '# First, check for a tie\nif player_choice == computer_choice:\n    print("It\'s a tie!")\n# Then, check for all the ways the player can win\nelif (player_choice == "rock" and computer_choice == "scissors") or \\\n     (player_choice == "paper" and computer_choice == "rock") or \\\n     (player_choice == "scissors" and computer_choice == "paper"):\n    print("You win!")\n# If it\'s not a tie and the player didn\'t win, the player must have lost\nelse:\n    print("You lose!")', buttonText: "I see the logic!" },
+                    { type: 'mcq', question: 'If you choose "paper" and the computer chooses "rock", what is the result?', options: ['You win!', 'You lose!', 'It\'s a tie!'], answer: 'You win!', explanation: 'Paper covers rock, so you win! The second `elif` condition would be true.'},
+                    { type: 'info', title: 'Project 3 Complete Code', text: 'Here is the full script for the game. Read through it to see how everything connects.', code: 'import random\n\nplayer_choice = input("Choose rock, paper, or scissors: ")\noptions = ["rock", "paper", "scissors"]\ncomputer_choice = random.choice(options)\n\nprint(f"You chose {player_choice}, computer chose {computer_choice}.")\n\nif player_choice == computer_choice:\n    print("It\'s a tie!")\nelif (player_choice == "rock" and computer_choice == "scissors") or \\\n     (player_choice == "paper" and computer_choice == "rock") or \\\n     (player_choice == "scissors" and computer_choice == "paper"):\n    print("You win!")\nelse:\n    print("You lose!")', buttonText: "Project Complete!"}
+                ]
+            }
+        };
+        // Adding back project 1 and 2 data for completeness
+        projectData.project1 = { title: 'The Lost Key', lessons: [ { type: 'info', title: 'Let\'s Build a Game!', text: 'We are going to create a text-adventure game called "The Lost Key". The first step is to welcome the player.', buttonText: "Let's do it!" }, { type: 'info', title: 'Displaying Text', text: 'To show text, we use the `print()` function. Anything inside the parentheses and quotes will be displayed.', code: 'print("Welcome to The Lost Key!")', buttonText: "I'm ready!" }, { type: 'mcq', question: 'Which code correctly prints a welcome message?', options: ['print("Hello, adventurer!")', 'display("Hello, adventurer!")', 'say("Hello, adventurer!")'], answer: 'print("Hello, adventurer!")', explanation: 'Correct! `print()` is the essential Python command for showing text.' }, { type: 'info', title: 'Using Variables', text: 'To avoid retyping, we can store information in variables using the `=` sign.', code: 'room = "You are in a dusty room with a door and a bed."', buttonText: "Got it!" }, { type: 'fill-in-the-blank', question: 'Create a variable named `player_name` and set its value to "Alex".', code_parts: ['', ' = "Alex"'], answer: 'player_name', explanation: 'Perfect! You named the variable `player_name` and assigned the string "Alex" to it.' }, { type: 'info', title: 'Player Interaction', text: 'To make the game interactive, we get the player\'s choice using the `input()` function.', code: 'choice = input("What do you do? ")', buttonText: "Let's try it" }, { type: 'info', title: 'Making Decisions', text: 'To react to the player\'s choice, we use `if`, `elif` (else if), and `else`. Use `==` to check if two things are equal.', code: 'if choice == "open door":\n    print("The door is locked.")', buttonText: "Makes sense!" }, { type: 'mcq', question: 'A player types "look under bed". What will this print?', code: 'choice = "look under bed"\n\nif choice == "look under bed":\n    print("You found the key!")\nelse:\n    print("You see nothing.")', options: ['You found the key!', 'You see nothing.', 'An error'], answer: 'You found the key!', explanation: 'The condition was true, so the first block of code ran.' }, { type: 'info', title: 'Project 1 Complete Code', text: 'Here is the full script. See how all the pieces work together!', code: 'print("Welcome to The Lost Key!")\nroom = "You are in a dusty room. There is a door and a bed."\nprint(room)\n\nchoice = input("What do you do? (look under bed / open door) ")\n\nif choice == "look under bed":\n    print("You found a small, rusty key!")\nelif choice == "open door":\n    print("The door is locked.")\nelse:\n    print("That doesn\'t seem to be an option.")', buttonText: "I understand!" } ] };
+        projectData.project2 = { title: 'Guess the Number', lessons: [ { type: 'info', title: 'New Project: Guess the Number!', text: 'In this project, the computer will think of a number, and we have to guess it. Let\'s build it step by step.', buttonText: "Let's begin!" }, { type: 'info', title: 'Getting Number Input', text: 'The `input()` function always gives us text (a string). To use it as a number, we must convert it using `int()`.', code: 'guess_text = input("Guess a number: ")\nguess_number = int(guess_text)', buttonText: "Important!" }, { type: 'mcq', question: 'Which code correctly gets a number from the user and adds 5 to it?', options: ['result = int(input("Enter num: ")) + 5', 'result = input("Enter num: ") + 5', 'result = int(input("Enter num: ") + 5)'], answer: 'result = int(input("Enter num: ")) + 5', explanation: 'You must convert the input to an integer *before* doing math with it.' }, { type: 'info', title: 'Repeating with `while` loops', text: 'We need to let the player guess *until* they get it right. A `while` loop repeats code as long as a condition is true.', code: 'secret_number = 7\nguess = 0 # Start with a wrong guess\n\nwhile guess != secret_number:\n    # This code will keep running...\n    guess = int(input("Guess again: "))', buttonText: "Cool!" }, { type: 'info', title: 'Giving Hints', text: 'Inside our loop, we can give hints using `if` and comparison operators like `>` (greater than) and `<` (less than).', code: 'if guess < secret_number:\n    print("Too low!")\nelif guess > secret_number:\n    print("Too high!")', buttonText: "Let's finish it!" }, { type: 'mcq', question: 'If the secret number is 10 and the player guesses 5, what hint should be given?', code: 'secret_number = 10\nguess = 5\n# ... condition checking ...', options: ['Too low!', 'Too high!', 'You got it!'], answer: 'Too low!', explanation: 'Since 5 is less than (<) 10, the "Too low!" hint is correct.' }, { type: 'info', title: 'Project 2 Complete Code', text: 'Here is the full game! See how the `while` loop and `if/elif/else` statements work together.', code: 'secret_number = 7\nguess = 0\n\nprint("I\'m thinking of a number between 1 and 10.")\n\nwhile guess != secret_number:\n    guess = int(input("Your guess: "))\n\n    if guess < secret_number:\n        print("Too low!")\n    elif guess > secret_number:\n        print("Too high!")\n\nprint("You got it! The number was 7.")', buttonText: "Awesome!" } ] };
+
+
+        // --- Main Functions ---
+        function showProjectSelection() {
+            lessonScreenContainer.classList.add('hidden');
+            lessonScreenContainer.classList.remove('flex');
+            projectSelectionContainer.classList.remove('hidden');
+            projectSelectionContainer.classList.add('fade-in');
+
+            // Update lock status
+            if (project1Completed) {
+                unlockCard(project2Card, project2LockIcon, 'text-green-500');
+            }
+            if (project2Completed) {
+                unlockCard(project3Card, project3LockIcon, 'text-purple-500');
+            }
+        }
+
+        function unlockCard(card, lockIcon, colorClass) {
+            card.classList.remove('locked');
+            card.classList.add('cursor-pointer');
+            const title = card.querySelector('h2');
+            title.classList.remove('text-gray-500');
+            title.classList.add(colorClass);
+            const paragraph = card.querySelector('p');
+            paragraph.classList.remove('text-gray-500');
+            paragraph.classList.add('text-gray-600');
+            lockIcon.style.display = 'none';
+        }
+        
+        function startProject(projectId) {
+            currentProject = projectId;
+            currentLessonIndex = 0;
+            projectTitle.textContent = projectData[projectId].title;
+            
+            projectSelectionContainer.classList.add('hidden');
+            lessonScreenContainer.classList.remove('hidden');
+            lessonScreenContainer.classList.add('flex', 'fade-in');
+
+            checkBtn.onclick = null;
+            
+            renderLesson();
+        }
+
+        function updateProgress() {
+            const lessons = projectData[currentProject].lessons;
+            const progress = (currentLessonIndex / (lessons.length - 1)) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        function renderLesson() {
+            lessonContainer.innerHTML = '';
+            selectedAnswer = null;
+            checkBtn.disabled = true;
+
+            const lesson = projectData[currentProject].lessons[currentLessonIndex];
+            // Identical rendering logic from previous versions
+            const fragment = document.createDocumentFragment();
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'text-center w-full fade-in';
+            fragment.appendChild(contentDiv);
+            const h2 = document.createElement('h2');
+            h2.className = 'text-2xl md:text-3xl font-extrabold mb-4 text-gray-800';
+            h2.textContent = lesson.title || lesson.question;
+            contentDiv.appendChild(h2);
+            if (lesson.text) {
+                const p = document.createElement('p');
+                p.className = 'text-lg text-gray-600 mb-6 leading-relaxed';
+                p.textContent = lesson.text;
+                contentDiv.appendChild(p);
+            }
+            if (lesson.code) {
+                const pre = document.createElement('pre');
+                pre.className = 'bg-gray-100 border-2 border-gray-200 rounded-lg p-4 text-left text-base font-mono mb-6 w-full max-w-md mx-auto overflow-x-auto';
+                const code = document.createElement('code');
+                code.className = 'text-gray-700';
+                code.textContent = lesson.code;
+                pre.appendChild(code);
+                contentDiv.appendChild(pre);
+            }
+            switch (lesson.type) {
+                case 'info':
+                    checkBtn.textContent = lesson.buttonText;
+                    checkBtn.disabled = false;
+                    checkBtn.classList.remove('green');
+                    checkBtn.classList.add('blue');
+                    break;
+                case 'mcq':
+                    checkBtn.textContent = 'Check';
+                    checkBtn.classList.remove('blue');
+                    checkBtn.classList.add('green');
+                    const optionsGrid = document.createElement('div');
+                    optionsGrid.className = 'grid grid-cols-1 gap-3 w-full';
+                    lesson.options.forEach(optionText => {
+                        const button = document.createElement('button');
+                        button.className = 'option-btn p-4 text-lg text-left flex items-center';
+                        button.innerHTML = `<span class="font-mono">${optionText}</span>`;
+                        button.onclick = () => selectOption(button, optionText);
+                        optionsGrid.appendChild(button);
+                    });
+                    contentDiv.appendChild(optionsGrid);
+                    break;
+                case 'fill-in-the-blank':
+                    checkBtn.textContent = 'Check';
+                    checkBtn.classList.remove('blue');
+                    checkBtn.classList.add('green');
+                    const fillContainer = document.createElement('div');
+                    fillContainer.className = 'bg-gray-100 border-2 border-gray-200 rounded-lg p-4 text-lg font-mono mb-6 w-full max-w-md mx-auto flex items-center justify-center space-x-2 flex-wrap';
+                    const part1 = document.createElement('span');
+                    part1.textContent = lesson.code_parts[0];
+                    fillContainer.appendChild(part1);
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'bg-gray-200 rounded-md p-2 focus:outline-none focus:ring-2 focus:ring-blue-400 text-center text-lg font-mono text-gray-800 w-36';
+                    input.autocomplete = 'off';
+                    input.spellcheck = false;
+                    input.oninput = () => {
+                        selectedAnswer = input.value.trim();
+                        checkBtn.disabled = !selectedAnswer;
+                    };
+                    fillContainer.appendChild(input);
+                    const part2 = document.createElement('span');
+                    part2.textContent = lesson.code_parts[1];
+                    fillContainer.appendChild(part2);
+                    contentDiv.appendChild(fillContainer);
+                    break;
+            }
+            lessonContainer.appendChild(fragment);
+            updateProgress();
+        }
+
+        function selectOption(button, answer) {
+            document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+            button.classList.add('selected');
+            selectedAnswer = answer;
+            checkBtn.disabled = false;
+        }
+
+        function checkAnswer() {
+            const lesson = projectData[currentProject].lessons[currentLessonIndex];
+            if (lesson.type === 'info') {
+                nextLesson();
+                return;
+            }
+
+            let isCorrect = (selectedAnswer === lesson.answer);
+            
+            if (lesson.type === 'mcq') {
+                document.querySelectorAll('.option-btn').forEach(btn => {
+                    const btnText = btn.querySelector('span').textContent;
+                    if (btnText === lesson.answer) btn.classList.add('correct');
+                    else if (btnText === selectedAnswer && !isCorrect) btn.classList.add('incorrect');
+                });
+            } else if (lesson.type === 'fill-in-the-blank') {
+                isCorrect = selectedAnswer.toLowerCase() === lesson.answer.toLowerCase();
+                const input = lessonContainer.querySelector('input');
+                input.disabled = true;
+                if(isCorrect) {
+                     input.classList.add('bg-green-100', 'border-2', 'border-green-300');
+                } else {
+                     input.classList.add('bg-red-100', 'border-2', 'border-red-300');
+                }
+            }
+            
+            showFeedback(isCorrect, lesson.explanation);
+        }
+
+        function showFeedback(isCorrect, explanation) {
+            feedbackPanel.classList.add('show');
+            if (isCorrect) {
+                feedbackPanel.className = 'fixed bottom-0 left-0 right-0 z-20 show correct';
+                feedbackTitle.textContent = "Awesome!";
+                feedbackTitle.style.color = "#58a700";
+                feedbackExplanation.textContent = explanation || "You got it right!";
+                feedbackMascot.setAttribute('xlink:href', '#python-mascot-happy');
+                continueBtn.className = "btn-primary green";
+                correctSound.triggerAttackRelease("C5", "8n", Tone.now());
+            } else {
+                feedbackPanel.className = 'fixed bottom-0 left-0 right-0 z-20 show incorrect';
+                feedbackTitle.textContent = "Not quite...";
+                feedbackTitle.style.color = "#ea2b2b";
+                feedbackExplanation.textContent = explanation || "Let's review that concept.";
+                feedbackMascot.setAttribute('xlink:href', '#python-mascot-sad');
+                continueBtn.className = "btn-primary";
+                continueBtn.style.backgroundColor = '#ff4b4b';
+                continueBtn.style.borderColor = '#cc3c3c';
+                incorrectSound.triggerAttackRelease("C3", "4n", Tone.now());
+            }
+            checkBtn.disabled = true;
+        }
+
+        function nextLesson() {
+            currentLessonIndex++;
+            feedbackPanel.classList.remove('show');
+            const lessons = projectData[currentProject].lessons;
+
+            if (currentLessonIndex < lessons.length) {
+                renderLesson();
+            } else {
+                showCompletionScreen();
+            }
+        }
+
+        function showCompletionScreen() {
+            progressBar.style.width = '100%';
+            lessonContainer.innerHTML = `
+                <div class="text-center fade-in">
+                    <svg class="w-24 h-24 mx-auto text-yellow-400 mb-4" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path></svg>
+                    <h2 class="text-4xl font-extrabold mb-2 text-gray-800">Project Complete!</h2>
+                    <p class="text-xl text-gray-500 mb-8">You built ${projectData[currentProject].title}. Fantastic work!</p>
+                </div>
+            `;
+            
+            if (currentProject === 'project1') {
+                project1Completed = true;
+                localStorage.setItem('project1Completed', 'true');
+            } else if (currentProject === 'project2') {
+                project2Completed = true;
+                localStorage.setItem('project2Completed', 'true');
+            }
+
+            checkBtn.textContent = 'Back to Projects';
+            checkBtn.disabled = false;
+            checkBtn.className = "w-full btn-primary blue";
+            checkBtn.onclick = showProjectSelection;
+            
+            const now = Tone.now();
+            winSound.triggerAttackRelease(["C4", "E4", "G4", "C5"], "8n", now);
+        }
+
+        // --- Event Listeners ---
+        checkBtn.addEventListener('click', () => Tone.start().then(checkAnswer));
+        continueBtn.addEventListener('click', nextLesson);
+        project1Card.addEventListener('click', () => startProject('project1'));
+        project2Card.addEventListener('click', () => {
+            if (project1Completed) startProject('project2');
+        });
+        project3Card.addEventListener('click', () => {
+            if (project2Completed) startProject('project3');
+        });
+        backToProjectsBtn.addEventListener('click', showProjectSelection);
+
+        // --- Initial Load ---
+        window.onload = showProjectSelection;
+    </script>
+</body>
+</html>
+
+
